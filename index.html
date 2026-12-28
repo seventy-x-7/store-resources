@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monthly Bill Addition Calculator</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            magenta: {
+              50: '#fff0f7',
+              100: '#ffe3f0',
+              200: '#ffc6e2',
+              300: '#ff98c8',
+              400: '#ff58a3',
+              500: '#fa2883',
+              600: '#E20074', // T-Mobile Magenta
+              700: '#c20062',
+              800: '#a00452',
+              900: '#850947',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-slate-950 text-white sticky top-0 z-30 border-b border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-magenta-600 flex items-center justify-center shrink-0 shadow-lg shadow-magenta-600/30">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Monthly Bill Calculator</h1>
+          <p class="text-xs text-slate-400 hidden sm:block">Wireless Sales Quote Builder</p>
+        </div>
+      </div>
+
+      <!-- Data Source Badge & Sheet Sync Controls -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-200 border border-slate-700">
+          <span id="dataSourceDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="dataSourceText">Built-in Pricing</span>
+        </span>
+        <button id="refreshSheetBtn" type="button" title="Refresh pricing from Google Sheet" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition-colors cursor-pointer">
+          <svg id="refreshSheetIcon" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">Refresh</span>
+        </button>
+        <button id="openSyncModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition-colors cursor-pointer">
+          <svg class="w-4 h-4 text-magenta-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Sheet Sync</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top Live Summary Dashboard -->
+    <section aria-label="Quote Summary" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Hero Total Card -->
+      <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 text-white rounded-2xl p-6 shadow-md border border-slate-800 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-magenta-600/20 blur-2xl pointer-events-none"></div>
+        <div class="flex items-center justify-between gap-2 relative">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Total Monthly Bill Addition</span>
+          <span id="activeLineCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-magenta-600/20 text-magenta-300 border border-magenta-500/30">1 Line</span>
+        </div>
+        <div class="mt-4 relative flex items-baseline gap-1.5">
+          <span id="heroTotalAmount" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">$58.42</span>
+          <span class="text-sm sm:text-base font-medium text-slate-400">/ mo</span>
+        </div>
+        <p class="mt-2 text-xs text-slate-400 relative">Estimated monthly recurring addition before taxes &amp; fees.</p>
+      </div>
+
+      <!-- 4 Supporting KPI Stat Cards -->
+      <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Monthly Plans</span>
+          <div class="mt-3">
+            <div id="kpiPlans" class="text-xl sm:text-2xl font-bold text-slate-900">$25.00</div>
+            <div class="text-xs text-slate-400 mt-0.5">Rate plans</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Net Devices</span>
+          <div class="mt-3">
+            <div id="kpiDevices" class="text-xl sm:text-2xl font-bold text-slate-900">$15.42</div>
+            <div class="text-xs text-slate-400 mt-0.5">After promos</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Protection</span>
+          <div class="mt-3">
+            <div id="kpiProtection" class="text-xl sm:text-2xl font-bold text-slate-900">$18.00</div>
+            <div class="text-xs text-slate-400 mt-0.5">P360 / coverage</div>
+          </div>
+        </div>
+        <div class="bg-emerald-50/80 rounded-2xl p-4 shadow-sm border border-emerald-200/80 flex flex-col justify-between">
+          <span class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Promo Savings</span>
+          <div class="mt-3">
+            <div id="kpiSavings" class="text-xl sm:text-2xl font-bold text-emerald-700">-$34.58</div>
+            <div class="text-xs text-emerald-600/80 mt-0.5">Monthly credits</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Action Toolbar -->
+    <section aria-label="Quote Actions" class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="addLineBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-magenta-600 hover:bg-magenta-700 text-white shadow-sm transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Add Line</span>
+        </button>
+        <button id="addManualLineBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+          <span>Add Manual Line</span>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Customer View Toggle -->
+        <button id="customerViewToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition-colors cursor-pointer">
+          <svg id="customerViewIcon" class="w-4 h-4 text-magenta-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <span id="customerViewLabel">Customer View</span>
+        </button>
+
+        <!-- Copy Quote -->
+        <button id="copyQuoteBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition-colors cursor-pointer">
+          <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+          </svg>
+          <span>Copy Quote</span>
+        </button>
+
+        <!-- Reset -->
+        <button id="resetQuoteBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Reset</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Builder Mode: Multi-Line Cards -->
+    <section id="builderContainer" class="grid grid-cols-1 xl:grid-cols-2 gap-5" aria-label="Quote Lines">
+      <!-- Line cards rendered dynamically here -->
+    </section>
+
+    <!-- Customer View Mode: Clean Summary Presentation -->
+    <section id="customerViewContainer" class="hidden space-y-4" aria-label="Customer Quote Summary">
+      <!-- Customer view rendered dynamically here -->
+    </section>
+
+    <!-- Internal Rep View: GP Earned Panel (Hidden automatically in Customer View) -->
+    <section id="gpEarnedSection" aria-label="GP Earned" class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md border border-slate-800 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold tracking-tight">GP Earned</h2>
+            <p class="text-xs text-slate-400">Rate Plan MRC &times; 3.8 + $40 per P360 addition (excludes device financing)</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+            </svg>
+            Internal Only
+          </span>
+          <button id="toggleGpVisibilityBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors cursor-pointer">
+            Hide GP
+          </button>
+        </div>
+      </div>
+
+      <div id="gpDetailsBody" class="space-y-5">
+        <!-- 3 GP Metric Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-slate-800/70 rounded-xl p-4 border border-slate-700/80">
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Rate Plan GP</div>
+            <div id="gpRatePlanAmount" class="text-2xl sm:text-3xl font-extrabold text-white mt-2">$95.00</div>
+            <div id="gpRatePlanFormula" class="text-xs text-slate-400 mt-1">$25.00 MRC &times; 3.8</div>
+          </div>
+          <div class="bg-slate-800/70 rounded-xl p-4 border border-slate-700/80">
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">P360 GP</div>
+            <div id="gpP360Amount" class="text-2xl sm:text-3xl font-extrabold text-white mt-2">$40.00</div>
+            <div id="gpP360Formula" class="text-xs text-slate-400 mt-1">1 P360 add &times; $40</div>
+          </div>
+          <div class="bg-gradient-to-br from-emerald-600/25 to-emerald-500/10 rounded-xl p-4 border border-emerald-500/40">
+            <div class="text-xs font-semibold uppercase tracking-wide text-emerald-300">Total GP Earned</div>
+            <div id="gpTotalAmount" class="text-2xl sm:text-3xl font-extrabold text-emerald-300 mt-2">$135.00</div>
+            <div class="text-xs text-emerald-200/70 mt-1">Rate Plan GP + P360 GP</div>
+          </div>
+        </div>
+
+        <!-- Per-Line GP Breakdown Table -->
+        <details class="group rounded-xl border border-slate-800 bg-slate-950/50 overflow-hidden" open>
+          <summary class="px-4 py-2.5 text-xs font-semibold text-slate-300 cursor-pointer flex items-center justify-between select-none hover:bg-slate-800/50 transition-colors">
+            <span>Per-Line GP Breakdown</span>
+            <svg class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </summary>
+          <div class="overflow-x-auto border-t border-slate-800">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-900/80 text-slate-400 uppercase">
+                <tr>
+                  <th class="px-4 py-2.5 font-semibold">Line</th>
+                  <th class="px-4 py-2.5 font-semibold">Plan MRC &times; 3.8</th>
+                  <th class="px-4 py-2.5 font-semibold">P360 Add</th>
+                  <th class="px-4 py-2.5 font-semibold text-right">Line Total GP</th>
+                </tr>
+              </thead>
+              <tbody id="gpBreakdownTableBody" class="divide-y divide-slate-800/80 text-slate-200">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Sheet Sync Modal -->
+  <div id="syncModalBackdrop" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Google Sheets Live Sync</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Connect your Apps Script JSON Web App URL to pull live prices.</p>
+        </div>
+        <button id="closeSyncModalBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto space-y-5">
+        <!-- URL Input -->
+        <div>
+          <label for="sheetUrlInput" class="block text-sm font-semibold text-slate-700 mb-1.5">Google Apps Script Web App URL</label>
+          <input
+            id="sheetUrlInput"
+            type="url"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-magenta-600 focus:ring-2 focus:ring-magenta-600/20 outline-none text-sm text-slate-900 transition-all"
+          />
+          <p class="text-xs text-slate-500 mt-1.5">Saved automatically in your browser. To hardcode for all users, paste your URL into <code class="px-1 py-0.5 bg-slate-100 rounded text-slate-700">DEFAULT_SHEET_API_URL</code> at the top of the script.</p>
+        </div>
+
+        <!-- Status Message Area -->
+        <div id="syncStatusBox" class="hidden rounded-xl p-3.5 text-sm border"></div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="syncNowBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-magenta-600 hover:bg-magenta-700 text-white shadow-sm transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Sync Now</span>
+          </button>
+          <button id="useBuiltinBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors cursor-pointer">
+            <span>Use Built-in Data / Clear URL</span>
+          </button>
+        </div>
+
+        <!-- Collapsible: Expected JSON Format -->
+        <details class="group rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
+          <summary class="px-4 py-3 text-sm font-semibold text-slate-700 cursor-pointer flex items-center justify-between select-none hover:bg-slate-100 transition-colors">
+            <span>Expected JSON Format</span>
+            <svg class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </summary>
+          <div class="px-4 pb-4 pt-1 border-t border-slate-200">
+            <pre class="text-xs bg-slate-900 text-slate-100 p-3.5 rounded-xl overflow-x-auto leading-relaxed">{
+  "plans": [{ "name": "T-Mix More (Add-a-Line, 3+)", "price": 25 }],
+  "phones": [{ "name": "iPhone 18 Pro (256GB)", "price": 1199.99 }],
+  "protection": [{ "name": "P360 Tier 5", "price": 18 }],
+  "promos": [{ "name": "$830 Off", "price": 830 }]
+}</pre>
+          </div>
+        </details>
+
+        <!-- Collapsible: View Loaded Rate Card -->
+        <details class="group rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
+          <summary class="px-4 py-3 text-sm font-semibold text-slate-700 cursor-pointer flex items-center justify-between select-none hover:bg-slate-100 transition-colors">
+            <span>Inspect Currently Loaded Rate Card</span>
+            <svg class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </summary>
+          <div id="rateCardInspector" class="px-4 pb-4 pt-2 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <!-- Populated dynamically -->
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * AUTOMATIC GOOGLE SHEETS SYNC CONFIGURATION
+     * =========================================================================
+     * Paste your deployed Google Apps Script Web App (/exec) URL below so the
+     * calculator automatically syncs live pricing for everyone who opens it.
+     */
+    const DEFAULT_SHEET_API_URL = ""; // Paste your Google Apps Script Web App (/exec) URL here to auto-sync for all users
+    const AUTO_REFRESH_MINUTES = 5;   // Auto-reloads pricing from Google Sheets every 5 minutes (0 to disable)
+
+    /**
+     * =========================================================================
+     * GP CALCULATION CONSTANTS
+     * =========================================================================
+     */
+    const GP_RATE_PLAN_MULTIPLIER = 3.8; // Rate Plan MRC * 3.8
+    const GP_P360_FLAT_VALUE = 40.00;    // $40 per P360 addition
+
+    /**
+     * =========================================================================
+     * BUILT-IN FALLBACK RATE CARD DATA
+     * =========================================================================
+     */
+    const BUILTIN_RATE_CARD = {
+      plans: [
+        { name: "None (Device Upgrade Only)", price: 0.00 },
+        { name: "T-Mix Standard (Add-a-Line, 3+)", price: 15.00 },
+        { name: "T-Mix Standard (Line 2)", price: 30.00 },
+        { name: "T-Mix Standard (1st Line)", price: 55.00 },
+        { name: "T-Mix More (Add-a-Line, 3+)", price: 25.00 },
+        { name: "T-Mix More (Line 2)", price: 55.00 },
+        { name: "T-Mix More (1st Line)", price: 75.00 },
+        { name: "T-Mix Loaded (Add-a-Line, 3+)", price: 40.00 },
+        { name: "T-Mix Loaded (Line 2)", price: 65.00 },
+        { name: "T-Mix Loaded (1st Line)", price: 95.00 },
+        { name: "T-Mix Saver (1st Line)", price: 45.00 },
+        { name: "T-Mix Saver (Line 2)", price: 35.00 },
+        { name: "T-Mix Loaded Watch / Tablet", price: 5.00 },
+        { name: "Essentials", price: 20.00 },
+        { name: "Go5G", price: 30.00 },
+        { name: "Go5G Plus", price: 35.00 },
+        { name: "Go5G Next", price: 45.00 },
+        { name: "Experience More", price: 35.00 },
+        { name: "Experience Beyond", price: 45.00 },
+        { name: "Watch / Tablet Line (BTS)", price: 15.00 },
+        { name: "Home Internet (HSI)", price: 50.00 }
+      ],
+      phones: [
+        { name: "BYOD (No Device)", price: 0.00 },
+        { name: "iPhone 18 Pro (256GB)", price: 1199.99 },
+        { name: "iPhone 18 Pro (512GB)", price: 1399.99 },
+        { name: "iPhone 18 Pro Max (256GB)", price: 1299.99 },
+        { name: "iPhone 18 Pro Max (512GB)", price: 1499.99 },
+        { name: "iPhone Duo (256GB)", price: 1999.99 },
+        { name: "iPhone 17e (256GB)", price: 699.99 },
+        { name: "Samsung Galaxy S26 (256GB)", price: 999.99 },
+        { name: "Samsung Galaxy S26+ (256GB)", price: 1199.99 },
+        { name: "Samsung Galaxy S26 Ultra (256GB)", price: 1399.99 },
+        { name: "Samsung Galaxy Z Flip8 (256GB)", price: 1199.99 },
+        { name: "Samsung Galaxy Z Fold8 Ultra (256GB)", price: 2099.99 },
+        { name: "Google Pixel 11 (256GB)", price: 899.99 },
+        { name: "Google Pixel 11 Pro (512GB)", price: 1219.99 },
+        { name: "T-Mobile REVVL 8 Pro (256GB)", price: 249.99 },
+        { name: "Motorola moto g - 2026 (128GB)", price: 269.99 }
+      ],
+      protection: [
+        { name: "None", price: 0.00 },
+        { name: "P360 Tier 1", price: 7.00 },
+        { name: "P360 Tier 2", price: 9.00 },
+        { name: "P360 Tier 3", price: 13.00 },
+        { name: "P360 Tier 4", price: 16.00 },
+        { name: "P360 Tier 5", price: 18.00 },
+        { name: "P360 BYOD", price: 18.00 }
+      ],
+      promos: [
+        { name: "None", price: 0.00 },
+        { name: "$200 Off", price: 200.00 },
+        { name: "$300 Off", price: 300.00 },
+        { name: "$500 Off", price: 500.00 },
+        { name: "$600 Off", price: 600.00 },
+        { name: "$830 Off", price: 830.00 },
+        { name: "$1,000 Off", price: 1000.00 },
+        { name: "$1,100 Off", price: 1100.00 }
+      ]
+    };
+
+    const STORAGE_KEY_URL = 'tmo_bill_calc_sheet_url';
+
+    /**
+     * =========================================================================
+     * APPLICATION STATE
+     * =========================================================================
+     */
+    function cloneRateCard(source) {
+      return {
+        plans: source.plans.map(i => ({ ...i })),
+        phones: source.phones.map(i => ({ ...i })),
+        protection: source.protection.map(i => ({ ...i })),
+        promos: source.promos.map(i => ({ ...i }))
+      };
+    }
+
+    let rateCard = cloneRateCard(BUILTIN_RATE_CARD);
+    let dataSourceMode = 'builtin'; // 'builtin' | 'live'
+    let lastSyncedTime = null;
+    let autoRefreshTimer = null;
+    let isCustomerView = false;
+    let isGpCollapsed = false;
+    let nextLineId = 1;
+    let lines = [];
+
+    /**
+     * =========================================================================
+     * UTILITY HELPERS
+     * =========================================================================
+     */
+    function formatCurrency(val) {
+      const num = Number(val) || 0;
+      const absStr = Math.abs(num).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      return num < -0.004 ? `-$${absStr}` : `$${absStr}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getActiveSheetUrl() {
+      let saved = '';
+      try {
+        saved = (localStorage.getItem(STORAGE_KEY_URL) || '').trim();
+      } catch (e) {
+        saved = '';
+      }
+      return saved || (DEFAULT_SHEET_API_URL || '').trim();
+    }
+
+    function findPrice(list, name) {
+      const found = list.find(item => item.name === name);
+      return found ? Number(found.price) || 0 : 0;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+          ? 'bg-slate-800 text-white'
+          : 'bg-emerald-600 text-white';
+
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-sm font-semibold shadow-lg transition-all duration-300 ${colors}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    /**
+     * =========================================================================
+     * LINE CREATION & CALCULATION LOGIC
+     * =========================================================================
+     */
+    function createSampleLine() {
+      return {
+        id: nextLineId++,
+        isManual: false,
+        planName: "T-Mix More (Add-a-Line, 3+)",
+        phoneName: "iPhone 18 Pro (256GB)",
+        term: 24,
+        downPayment: 0,
+        protectionName: "P360 Tier 5",
+        promoName: "$830 Off",
+        manualPlanName: "Custom Plan",
+        manualPlanPrice: 25,
+        manualPhoneName: "Custom Phone",
+        manualPhonePrice: 0,
+        manualPromoName: "Custom Promo",
+        manualPromoValue: 0
+      };
+    }
+
+    function createBlankLine(isManual = false) {
+      return {
+        id: nextLineId++,
+        isManual,
+        planName: rateCard.plans[0]?.name || "None (Device Upgrade Only)",
+        phoneName: rateCard.phones[0]?.name || "BYOD (No Device)",
+        term: 24,
+        downPayment: 0,
+        protectionName: rateCard.protection[0]?.name || "None",
+        promoName: rateCard.promos[0]?.name || "None",
+        manualPlanName: "",
+        manualPlanPrice: 0,
+        manualPhoneName: "",
+        manualPhonePrice: 0,
+        manualPromoName: "",
+        manualPromoValue: 0
+      };
+    }
+
+    /**
+     * Calculates monthly costs and GP for a single line
+     */
+    function calculateLine(line) {
+      const term = line.term === 36 ? 36 : 24;
+      const downPayment = Math.max(0, Number(line.downPayment) || 0);
+
+      const planLabel = line.isManual
+        ? (line.manualPlanName.trim() || "Custom Plan")
+        : line.planName;
+      const planMonthly = line.isManual
+        ? Math.max(0, Number(line.manualPlanPrice) || 0)
+        : findPrice(rateCard.plans, line.planName);
+
+      const phoneLabel = line.isManual
+        ? (line.manualPhoneName.trim() || "Custom Device")
+        : line.phoneName;
+      const phoneRetail = line.isManual
+        ? Math.max(0, Number(line.manualPhonePrice) || 0)
+        : findPrice(rateCard.phones, line.phoneName);
+
+      const promoLabel = line.isManual
+        ? (line.manualPromoName.trim() || "Custom Promo")
+        : line.promoName;
+      const promoTotal = line.isManual
+        ? Math.max(0, Number(line.manualPromoValue) || 0)
+        : findPrice(rateCard.promos, line.promoName);
+
+      const protectionLabel = line.protectionName || "None";
+      const protectionMonthly = findPrice(rateCard.protection, line.protectionName);
+
+      // Installment & promo credit math (credit capped at financed balance)
+      const financedAmount = Math.max(0, phoneRetail - downPayment);
+      const phoneMonthlyBeforePromo = financedAmount / term;
+      const effectivePromoTotal = Math.min(promoTotal, financedAmount);
+      const promoMonthlyCredit = -(effectivePromoTotal / term);
+      const netPhoneMonthly = Math.max(0, phoneMonthlyBeforePromo + promoMonthlyCredit);
+
+      const totalMonthly = planMonthly + netPhoneMonthly + protectionMonthly;
+
+      // GP calculation: Rate Plan MRC * 3.8 + $40 per P360 addition (no device GP)
+      const hasP360 = protectionMonthly > 0;
+      const planGp = planMonthly * GP_RATE_PLAN_MULTIPLIER;
+      const p360Gp = hasP360 ? GP_P360_FLAT_VALUE : 0;
+      const totalGp = planGp + p360Gp;
+
+      return {
+        planLabel,
+        phoneLabel,
+        promoLabel,
+        protectionLabel,
+        term,
+        downPayment,
+        phoneRetail,
+        planMonthly,
+        phoneMonthlyBeforePromo,
+        promoMonthlyCredit,
+        netPhoneMonthly,
+        protectionMonthly,
+        totalMonthly,
+        hasP360,
+        planGp,
+        p360Gp,
+        totalGp
+      };
+    }
+
+    /**
+     * =========================================================================
+     * RENDERING FUNCTIONS
+     * =========================================================================
+     */
+    function renderAll() {
+      const results = lines.map(line => ({ line, calc: calculateLine(line) }));
+      renderSummaryDashboard(results);
+      renderGpSection(results);
+
+      if (isCustomerView) {
+        document.getElementById('builderContainer').classList.add('hidden');
+        document.getElementById('customerViewContainer').classList.remove('hidden');
+        document.getElementById('gpEarnedSection').classList.add('hidden');
+        renderCustomerView(results);
+      } else {
+        document.getElementById('builderContainer').classList.remove('hidden');
+        document.getElementById('customerViewContainer').classList.add('hidden');
+        document.getElementById('gpEarnedSection').classList.remove('hidden');
+        renderBuilderCards(results);
+      }
+    }
+
+    function renderSummaryDashboard(results) {
+      let totalPlans = 0;
+      let totalNetDevices = 0;
+      let totalProtection = 0;
+      let totalPromoSavings = 0;
+      let grandTotal = 0;
+
+      results.forEach(({ calc }) => {
+        totalPlans += calc.planMonthly;
+        totalNetDevices += calc.netPhoneMonthly;
+        totalProtection += calc.protectionMonthly;
+        totalPromoSavings += calc.promoMonthlyCredit;
+        grandTotal += calc.totalMonthly;
+      });
+
+      document.getElementById('heroTotalAmount').textContent = formatCurrency(grandTotal);
+      document.getElementById('activeLineCountBadge').textContent = `${lines.length} ${lines.length === 1 ? 'Line' : 'Lines'}`;
+      document.getElementById('kpiPlans').textContent = formatCurrency(totalPlans);
+      document.getElementById('kpiDevices').textContent = formatCurrency(totalNetDevices);
+      document.getElementById('kpiProtection').textContent = formatCurrency(totalProtection);
+      document.getElementById('kpiSavings').textContent = formatCurrency(totalPromoSavings);
+    }
+
+    function renderGpSection(results) {
+      let totalPlanMrc = 0;
+      let totalPlanGp = 0;
+      let p360Count = 0;
+      let totalP360Gp = 0;
+
+      const tbody = document.getElementById('gpBreakdownTableBody');
+      tbody.innerHTML = '';
+
+      results.forEach(({ line, calc }, idx) => {
+        totalPlanMrc += calc.planMonthly;
+        totalPlanGp += calc.planGp;
+        if (calc.hasP360) p360Count += 1;
+        totalP360Gp += calc.p360Gp;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-900/40';
+        tr.innerHTML = `
+          <td class="px-4 py-2.5 font-medium text-white">
+            Line ${idx + 1} <span class="text-slate-400 font-normal">(${escapeHtml(calc.planLabel)})</span>
+          </td>
+          <td class="px-4 py-2.5 text-slate-300">
+            ${formatCurrency(calc.planMonthly)} &times; ${GP_RATE_PLAN_MULTIPLIER} = <span class="font-semibold text-white">${formatCurrency(calc.planGp)}</span>
+          </td>
+          <td class="px-4 py-2.5">
+            ${calc.hasP360
+              ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">+$40.00</span>`
+              : `<span class="text-slate-500">$0.00</span>`}
+          </td>
+          <td class="px-4 py-2.5 text-right font-bold text-emerald-300">${formatCurrency(calc.totalGp)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const totalGp = totalPlanGp + totalP360Gp;
+      document.getElementById('gpRatePlanAmount').textContent = formatCurrency(totalPlanGp);
+      document.getElementById('gpRatePlanFormula').textContent = `${formatCurrency(totalPlanMrc)} MRC × ${GP_RATE_PLAN_MULTIPLIER}`;
+      document.getElementById('gpP360Amount').textContent = formatCurrency(totalP360Gp);
+      document.getElementById('gpP360Formula').textContent = `${p360Count} P360 ${p360Count === 1 ? 'add' : 'adds'} × $${GP_P360_FLAT_VALUE}`;
+      document.getElementById('gpTotalAmount').textContent = formatCurrency(totalGp);
+    }
+
+    function buildOptionsHtml(items, selectedName, priceSuffix = '') {
+      let hasMatch = false;
+      const options = items.map(item => {
+        const selected = item.name === selectedName ? 'selected' : '';
+        if (selected) hasMatch = true;
+        return `<option value="${escapeHtml(item.name)}" ${selected}>${escapeHtml(item.name)} (${formatCurrency(item.price)}${priceSuffix})</option>`;
+      });
+      if (!hasMatch && selectedName) {
+        options.unshift(`<option value="${escapeHtml(selectedName)}" selected>${escapeHtml(selectedName)} (Custom)</option>`);
+      }
+      return options.join('');
+    }
+
+    function renderBuilderCards(results) {
+      const container = document.getElementById('builderContainer');
+      container.innerHTML = '';
+
+      results.forEach(({ line, calc }, index) => {
+        const card = document.createElement('article');
+        card.className = 'bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden flex flex-col justify-between';
+        card.dataset.lineId = line.id;
+
+        card.innerHTML = `
+          <!-- Card Header -->
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center">${index + 1}</span>
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Line ${index + 1}</h3>
+                <span class="text-xs text-slate-500">${line.isManual ? 'Manual Entry Mode' : 'Rate Card Mode'}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="toggle-manual" data-id="${line.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${line.isManual ? 'bg-slate-900 text-white border-slate-900' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'}">
+                ${line.isManual ? 'Use Dropdowns' : 'Manual Entry'}
+              </button>
+              ${lines.length > 1 ? `
+                <button type="button" data-action="remove-line" data-id="${line.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer" title="Remove Line">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- Card Form Inputs -->
+          <div class="p-5 space-y-4">
+            <!-- Plan -->
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">Plan (New Line / MRC)</label>
+              ${line.isManual ? `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input type="text" data-field="manualPlanName" data-id="${line.id}" value="${escapeHtml(line.manualPlanName)}" placeholder="Plan name (optional)" class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 focus:border-magenta-600 focus:ring-2 focus:ring-magenta-600/20 outline-none text-sm" />
+                  <div class="relative">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">$</span>
+                    <input type="number" step="0.01" min="0" data-field="manualPlanPrice" data-id="${line.id}" value="${line.manualPlanPrice}" placeholder="0.00" class="w-full pl-7 pr-3 py-2.5 rounded-xl border border-slate-300 focus:border-magenta-600 focus:ring-2 focus:ring-magenta-600/20 outline-none text-sm font-semibold" />
+                  </div>
+                </div>
+              ` : `
+                <select data-field="planName" data-id="${line.id}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-magenta-600 focus:ring-2 focus:ring-magenta-600/20 outline-none text-sm font-medium text-slate-800">
+                  ${buildOptionsHtml(rateCard.plans, line.planName, '/mo')}
+                </select>
+              `}
+            </div>
+
+            <!-- Phone Model -->
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">Phone Model (Full Retail)</label>
+              ${line.isManual ? `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input type="text" data-field="manualPhoneName" data-id="${line.id}" value="${escapeHtml(line.manualPhoneName)}" placeholder="Device model (optional)" class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 focus:border-magenta-600 focus:ring-2 focus:ring-magenta-600/20 outline-none text-sm" />
+                  <div class="relative">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">$</span>
+                    <input type="number" step="0.01" min="0" data-field="manualPhonePrice" data-id="${line.id}" value="${line.manualPhonePrice}" placeholder="0.00" class="w-full pl-7 pr-3 py-2.5 rounded-xl border border-slate-300 focus:border-magenta-600 focus:ring-2 focus:ring-magenta-600/20 outline-none text-sm font-semibold" />
+                  </div>
+                </div>
+              ` : `
+                <select data-field="phoneName" data-id="${line.id}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-magenta-600 focus:ring-2 focus:ring-magenta-600/20 outline-none text-sm font-medium text-slate-800">
+                  ${buildOptionsHtml(rateCard.phones, line.phoneName)}
+                </select>
+              `}
+            </div>
+
+            <!-- Installment Term & Down Payment -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">Installment Term</label>
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200">
+                  <button type="button" data-action="set-term" data-term="24" data-id="${line.id}" class="py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${line.term === 24 ? 'bg-magenta-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">24 Months</button>
+                  <button type="button" data-action="set-term" data-term="36" data-id="${line.id}" class="py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${line.term === 36 ? 'bg-magenta-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">36 Months</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">Down Payment ($)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">$</span>
+                  <input type="number" step="1" min="0" data-field="downPayment" data-id="${line.id}" value="${line.downPayment}" placeholder="0" class="w-full pl-7 pr-3 py-2.5 rounded-xl border border-slate-300 focus:border-magenta-600 focus:ring-2 focus:ring-magenta-600/20 outline-none text-sm font-semibold text-slate-900" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Device Protection & Promotion -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">Device Protection</label>
+                <select data-field="protectionName" data-id="${line.id}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-magenta-600 focus:ring-2 focus:ring-magenta-600/20 outline-none text-sm font-medium text-slate-800">
+                  ${buildOptionsHtml(rateCard.protection, line.protectionName, '/mo')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">Promotion (Bill Credit)</label>
+                ${line.isManual ? `
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <input type="text" data-field="manualPromoName" data-id="${line.id}" value="${escapeHtml(line.manualPromoName)}" placeholder="Promo name" class="px-2.5 py-2.5 rounded-xl border border-slate-300 focus:border-magenta-600 focus:ring-2 focus:ring-magenta-600/20 outline-none text-sm" />
+                    <div class="relative">
+                      <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">$</span>
+                      <input type="number" step="1" min="0" data-field="manualPromoValue" data-id="${line.id}" value="${line.manualPromoValue}" placeholder="0" class="w-full pl-6 pr-2 py-2.5 rounded-xl border border-slate-300 focus:border-magenta-600 focus:ring-2 focus:ring-magenta-600/20 outline-none text-sm font-semibold" />
+                    </div>
+                  </div>
+                ` : `
+                  <select data-field="promoName" data-id="${line.id}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-magenta-600 focus:ring-2 focus:ring-magenta-600/20 outline-none text-sm font-medium text-slate-800">
+                    ${buildOptionsHtml(rateCard.promos, line.promoName)}
+                  </select>
+                `}
+              </div>
+            </div>
+          </div>
+
+          <!-- Per-Line Monthly Breakdown Footer -->
+          <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+              <span>Plan: <strong class="text-slate-900">${formatCurrency(calc.planMonthly)}</strong></span>
+              <span>Phone: <strong class="text-slate-900">${formatCurrency(calc.phoneMonthlyBeforePromo)}</strong></span>
+              ${calc.promoMonthlyCredit < 0 ? `<span class="text-emerald-700">Promo: <strong>${formatCurrency(calc.promoMonthlyCredit)}</strong></span>` : ''}
+              <span>P360: <strong class="text-slate-900">${formatCurrency(calc.protectionMonthly)}</strong></span>
+            </div>
+            <div class="text-right">
+              <span class="text-xs uppercase font-semibold text-slate-400 mr-1.5">Line Add</span>
+              <span class="text-lg font-extrabold text-magenta-600">${formatCurrency(calc.totalMonthly)}<span class="text-xs font-medium text-slate-400">/mo</span></span>
+            </div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    function renderCustomerView(results) {
+      const container = document.getElementById('customerViewContainer');
+      container.innerHTML = '';
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden';
+
+      const rowsHtml = results.map(({ calc }, idx) => `
+        <div class="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 last:border-b-0">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-magenta-50 text-magenta-700 border border-magenta-200">Line ${idx + 1}</span>
+              <span class="text-base font-bold text-slate-900">${escapeHtml(calc.phoneLabel)}</span>
+            </div>
+            <p class="text-sm text-slate-600">
+              Plan: <strong class="text-slate-800">${escapeHtml(calc.planLabel)}</strong>
+              &bull; ${calc.term}-month installment
+              ${calc.downPayment > 0 ? ` &bull; ${formatCurrency(calc.downPayment)} down` : ''}
+            </p>
+            <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
+              ${calc.protectionMonthly > 0 ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">${escapeHtml(calc.protectionLabel)} (${formatCurrency(calc.protectionMonthly)}/mo)</span>` : ''}
+              ${calc.promoMonthlyCredit < 0 ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">${escapeHtml(calc.promoLabel)} (${formatCurrency(calc.promoMonthlyCredit)}/mo)</span>` : ''}
+            </div>
+          </div>
+          <div class="sm:text-right shrink-0">
+            <div class="text-2xl font-extrabold text-slate-900">${formatCurrency(calc.totalMonthly)}<span class="text-sm font-medium text-slate-400">/mo</span></div>
+            <div class="text-xs text-slate-500 mt-0.5">
+              Plan ${formatCurrency(calc.planMonthly)} + Device ${formatCurrency(calc.netPhoneMonthly)}${calc.protectionMonthly > 0 ? ` + Protection ${formatCurrency(calc.protectionMonthly)}` : ''}
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      wrapper.innerHTML = `
+        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold">Your Estimated Monthly Quote</h2>
+            <p class="text-xs text-slate-400">Monthly recurring addition before applicable taxes &amp; fees</p>
+          </div>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/10 text-slate-200">${results.length} ${results.length === 1 ? 'Line' : 'Lines'}</span>
+        </div>
+        <div>${rowsHtml}</div>
+      `;
+
+      container.appendChild(wrapper);
+    }
+
+    /**
+     * =========================================================================
+     * GOOGLE SHEETS LIVE SYNC & AUTO-REFRESH
+     * =========================================================================
+     */
+    function updateDataSourceBadge() {
+      const dot = document.getElementById('dataSourceDot');
+      const text = document.getElementById('dataSourceText');
+
+      if (dataSourceMode === 'live') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        const timeStr = lastSyncedTime
+          ? lastSyncedTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : '';
+        text.textContent = timeStr ? `Sheet Synced • ${timeStr}` : 'Sheet Synced';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = 'Built-in Pricing';
+      }
+    }
+
+    function setSyncStatus(message, type = 'info') {
+      const box = document.getElementById('syncStatusBox');
+      box.classList.remove('hidden', 'bg-blue-50', 'border-blue-200', 'text-blue-800', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-rose-50', 'border-rose-200', 'text-rose-800');
+      if (type === 'success') {
+        box.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+      } else if (type === 'error') {
+        box.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+      } else {
+        box.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
+      }
+      box.textContent = message;
+    }
+
+    function renderRateCardInspector() {
+      const inspector = document.getElementById('rateCardInspector');
+      const sections = [
+        { title: `Plans (${rateCard.plans.length})`, items: rateCard.plans, suffix: '/mo' },
+        { title: `Phones (${rateCard.phones.length})`, items: rateCard.phones, suffix: '' },
+        { title: `Protection (${rateCard.protection.length})`, items: rateCard.protection, suffix: '/mo' },
+        { title: `Promotions (${rateCard.promos.length})`, items: rateCard.promos, suffix: '' }
+      ];
+
+      inspector.innerHTML = sections.map(sec => `
+        <div class="bg-white rounded-xl border border-slate-200 p-3 max-h-48 overflow-y-auto">
+          <div class="font-bold text-slate-800 mb-2 sticky top-0 bg-white pb-1 border-b border-slate-100">${sec.title}</div>
+          <ul class="space-y-1">
+            ${sec.items.map(i => `
+              <li class="flex justify-between gap-2 text-slate-600">
+                <span class="truncate">${escapeHtml(i.name)}</span>
+                <span class="font-semibold text-slate-900 shrink-0">${formatCurrency(i.price)}${sec.suffix}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+      `).join('');
+    }
+
+    async function syncFromSheet(url, { silent = false } = {}) {
+      const trimmed = (url || '').trim();
+      if (!trimmed) {
+        if (!silent) setSyncStatus('Please paste a valid Google Apps Script Web App (/exec) URL.', 'error');
+        return false;
+      }
+
+      const refreshIcon = document.getElementById('refreshSheetIcon');
+      refreshIcon.classList.add('animate-spin');
+      if (!silent) setSyncStatus('Fetching live pricing from Google Sheets...', 'info');
+
+      try {
+        const fetchUrl = trimmed + (trimmed.includes('?') ? '&' : '?') + 't=' + Date.now();
+        const response = await fetch(fetchUrl);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+
+        const normalize = (arr) => Array.isArray(arr)
+          ? arr.filter(x => x && x.name).map(x => ({ name: String(x.name), price: Number(x.price) || 0 }))
+          : [];
+
+        const plans = normalize(data.plans);
+        const phones = normalize(data.phones);
+        const protection = normalize(data.protection);
+        const promos = normalize(data.promos);
+
+        if (!plans.length && !phones.length && !protection.length && !promos.length) {
+          throw new Error('JSON did not contain valid plans, phones, protection, or promos arrays.');
+        }
+
+        rateCard = {
+          plans: plans.length ? plans : BUILTIN_RATE_CARD.plans,
+          phones: phones.length ? phones : BUILTIN_RATE_CARD.phones,
+          protection: protection.length ? protection : BUILTIN_RATE_CARD.protection,
+          promos: promos.length ? promos : BUILTIN_RATE_CARD.promos
+        };
+
+        try {
+          if (trimmed !== (DEFAULT_SHEET_API_URL || '').trim()) {
+            localStorage.setItem(STORAGE_KEY_URL, trimmed);
+          }
+        } catch (e) {
+          // Ignore storage restrictions
+        }
+
+        dataSourceMode = 'live';
+        lastSyncedTime = new Date();
+        updateDataSourceBadge();
+        renderRateCardInspector();
+        renderAll();
+
+        const summary = `Synced ${rateCard.plans.length} plans, ${rateCard.phones.length} phones, ${rateCard.protection.length} protection tiers, and ${rateCard.promos.length} promos.`;
+        if (!silent) {
+          setSyncStatus(summary, 'success');
+          showToast('Pricing synced from Google Sheet');
+        }
+        return true;
+      } catch (err) {
+        if (!silent) {
+          setSyncStatus(`Sync failed (${err.message}). Using built-in pricing. Note: embedded previews may block external fetches—test by opening the saved HTML file directly or hosting on Netlify.`, 'error');
+          showToast('Sheet sync failed — using built-in pricing', 'error');
+        }
+        return false;
+      } finally {
+        refreshIcon.classList.remove('animate-spin');
+      }
+    }
+
+    function startAutoRefresh() {
+      if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+      if (AUTO_REFRESH_MINUTES > 0) {
+        autoRefreshTimer = setInterval(() => {
+          const activeUrl = getActiveSheetUrl();
+          if (activeUrl) syncFromSheet(activeUrl, { silent: true });
+        }, AUTO_REFRESH_MINUTES * 60 * 1000);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * COPY QUOTE TO CLIPBOARD (iFrame-safe fallback)
+     * =========================================================================
+     */
+    function copyQuoteText() {
+      const results = lines.map(line => calculateLine(line));
+      let grandTotal = 0;
+
+      const textLines = ['Estimated Monthly Bill Addition Quote', '-------------------------------------'];
+      results.forEach((calc, idx) => {
+        grandTotal += calc.totalMonthly;
+        textLines.push(
+          `Line ${idx + 1}: ${calc.phoneLabel} (${calc.term} mo${calc.downPayment > 0 ? `, ${formatCurrency(calc.downPayment)} down` : ''})`,
+          `  • Plan: ${calc.planLabel} (${formatCurrency(calc.planMonthly)}/mo)`,
+          `  • Net Device: ${formatCurrency(calc.netPhoneMonthly)}/mo${calc.promoMonthlyCredit < 0 ? ` [includes ${calc.promoLabel}: ${formatCurrency(calc.promoMonthlyCredit)}/mo]` : ''}`,
+          `  • Protection: ${calc.protectionLabel} (${formatCurrency(calc.protectionMonthly)}/mo)`,
+          `  • Line Total: ${formatCurrency(calc.totalMonthly)}/mo`,
+          ''
+        );
+      });
+      textLines.push(`TOTAL MONTHLY ADDITION: ${formatCurrency(grandTotal)}/mo (before taxes & fees)`);
+
+      const finalText = textLines.join('\n');
+      const textarea = document.createElement('textarea');
+      textarea.value = finalText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      try {
+        document.execCommand('copy');
+        showToast('Quote copied to clipboard');
+      } catch (e) {
+        showToast('Unable to copy quote', 'error');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * EVENT LISTENERS
+     * =========================================================================
+     */
+    function setupEventListeners() {
+      // Add Line / Add Manual Line
+      document.getElementById('addLineBtn').addEventListener('click', () => {
+        lines.push(createBlankLine(false));
+        renderAll();
+      });
+
+      document.getElementById('addManualLineBtn').addEventListener('click', () => {
+        lines.push(createBlankLine(true));
+        renderAll();
+      });
+
+      // Customer View Toggle
+      document.getElementById('customerViewToggleBtn').addEventListener('click', () => {
+        isCustomerView = !isCustomerView;
+        const label = document.getElementById('customerViewLabel');
+        const btn = document.getElementById('customerViewToggleBtn');
+        label.textContent = isCustomerView ? 'Back to Builder' : 'Customer View';
+        btn.classList.toggle('bg-magenta-600', isCustomerView);
+        btn.classList.toggle('text-white', isCustomerView);
+        btn.classList.toggle('bg-slate-100', !isCustomerView);
+        btn.classList.toggle('text-slate-800', !isCustomerView);
+        renderAll();
+      });
+
+      // Copy Quote
+      document.getElementById('copyQuoteBtn').addEventListener('click', copyQuoteText);
+
+      // Reset Quote
+      document.getElementById('resetQuoteBtn').addEventListener('click', () => {
+        nextLineId = 1;
+        lines = [createSampleLine()];
+        isCustomerView = false;
+        document.getElementById('customerViewLabel').textContent = 'Customer View';
+        const btn = document.getElementById('customerViewToggleBtn');
+        btn.classList.remove('bg-magenta-600', 'text-white');
+        btn.classList.add('bg-slate-100', 'text-slate-800');
+        renderAll();
+        showToast('Quote reset to default sample', 'info');
+      });
+
+      // Toggle GP Panel Body
+      document.getElementById('toggleGpVisibilityBtn').addEventListener('click', () => {
+        isGpCollapsed = !isGpCollapsed;
+        document.getElementById('gpDetailsBody').classList.toggle('hidden', isGpCollapsed);
+        document.getElementById('toggleGpVisibilityBtn').textContent = isGpCollapsed ? 'Show GP' : 'Hide GP';
+      });
+
+      // Delegated events for Builder Cards (inputs & buttons)
+      const builder = document.getElementById('builderContainer');
+
+      builder.addEventListener('change', (e) => {
+        const el = e.target;
+        const field = el.dataset.field;
+        const id = Number(el.dataset.id);
+        if (!field || !id) return;
+        const line = lines.find(l => l.id === id);
+        if (!line) return;
+
+        line[field] = el.type === 'number' ? (parseFloat(el.value) || 0) : el.value;
+        renderAll();
+      });
+
+      builder.addEventListener('input', (e) => {
+        const el = e.target;
+        const field = el.dataset.field;
+        const id = Number(el.dataset.id);
+        if (!field || !id || el.tagName === 'SELECT') return;
+        const line = lines.find(l => l.id === id);
+        if (!line) return;
+
+        line[field] = el.type === 'number' ? (parseFloat(el.value) || 0) : el.value;
+
+        // Update totals & GP live without destroying input focus
+        const results = lines.map(l => ({ line: l, calc: calculateLine(l) }));
+        renderSummaryDashboard(results);
+        renderGpSection(results);
+
+        const card = el.closest('article');
+        const current = results.find(r => r.line.id === id);
+        if (card && current) {
+          const footer = card.lastElementChild;
+          const calc = current.calc;
+          footer.innerHTML = `
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+              <span>Plan: <strong class="text-slate-900">${formatCurrency(calc.planMonthly)}</strong></span>
+              <span>Phone: <strong class="text-slate-900">${formatCurrency(calc.phoneMonthlyBeforePromo)}</strong></span>
+              ${calc.promoMonthlyCredit < 0 ? `<span class="text-emerald-700">Promo: <strong>${formatCurrency(calc.promoMonthlyCredit)}</strong></span>` : ''}
+              <span>P360: <strong class="text-slate-900">${formatCurrency(calc.protectionMonthly)}</strong></span>
+            </div>
+            <div class="text-right">
+              <span class="text-xs uppercase font-semibold text-slate-400 mr-1.5">Line Add</span>
+              <span class="text-lg font-extrabold text-magenta-600">${formatCurrency(calc.totalMonthly)}<span class="text-xs font-medium text-slate-400">/mo</span></span>
+            </div>
+          `;
+        }
+      });
+
+      builder.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = Number(btn.dataset.id);
+        const line = lines.find(l => l.id === id);
+        if (!line) return;
+
+        if (action === 'set-term') {
+          line.term = Number(btn.dataset.term) === 36 ? 36 : 24;
+          renderAll();
+        } else if (action === 'toggle-manual') {
+          line.isManual = !line.isManual;
+          renderAll();
+        } else if (action === 'remove-line') {
+          if (lines.length > 1) {
+            lines = lines.filter(l => l.id !== id);
+            renderAll();
+          }
+        }
+      });
+
+      // Sheet Sync Modal Controls
+      const modal = document.getElementById('syncModalBackdrop');
+      const openModal = () => {
+        document.getElementById('sheetUrlInput').value = getActiveSheetUrl();
+        renderRateCardInspector();
+        modal.classList.remove('hidden');
+      };
+      const closeModal = () => modal.classList.add('hidden');
+
+      document.getElementById('openSyncModalBtn').addEventListener('click', openModal);
+      document.getElementById('closeSyncModalBtn').addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      document.getElementById('syncNowBtn').addEventListener('click', () => {
+        const url = document.getElementById('sheetUrlInput').value;
+        syncFromSheet(url, { silent: false });
+      });
+
+      document.getElementById('useBuiltinBtn').addEventListener('click', () => {
+        try {
+          localStorage.removeItem(STORAGE_KEY_URL);
+        } catch (e) {
+          // Ignore storage restrictions
+        }
+        document.getElementById('sheetUrlInput').value = '';
+        rateCard = cloneRateCard(BUILTIN_RATE_CARD);
+        dataSourceMode = 'builtin';
+        lastSyncedTime = null;
+        updateDataSourceBadge();
+        renderRateCardInspector();
+        renderAll();
+        setSyncStatus('Switched back to built-in rate card data.', 'info');
+        showToast('Using built-in pricing', 'info');
+      });
+
+      document.getElementById('refreshSheetBtn').addEventListener('click', () => {
+        const activeUrl = getActiveSheetUrl();
+        if (activeUrl) {
+          syncFromSheet(activeUrl, { silent: false });
+        } else {
+          openModal();
+        }
+      });
+
+      // Auto-refresh when returning to the tab after 2+ minutes
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          const activeUrl = getActiveSheetUrl();
+          const staleMs = 2 * 60 * 1000;
+          if (activeUrl && (!lastSyncedTime || (Date.now() - lastSyncedTime.getTime()) > staleMs)) {
+            syncFromSheet(activeUrl, { silent: true });
+          }
+        }
+      });
+    }
+
+    /**
+     * =========================================================================
+     * INITIALIZATION
+     * =========================================================================
+     */
+    function init() {
+      lines = [createSampleLine()];
+      setupEventListeners();
+      updateDataSourceBadge();
+      renderRateCardInspector();
+      renderAll();
+
+      const activeUrl = getActiveSheetUrl();
+      if (activeUrl) {
+        syncFromSheet(activeUrl, { silent: true });
+      }
+      startAutoRefresh();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
